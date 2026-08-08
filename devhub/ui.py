@@ -20,3 +20,8 @@ def print_banner() -> None:
 
 def print_error(message: str) -> None:
     console.print(f"[red]{message}[/red]")
+
+
+def print_module_header(name: str) -> None:
+    console.print(Panel.fit(f"[bold cyan]{name}[/bold cyan]", border_style="cyan"))
+    console.print("[dim]Type /back at any prompt to return.[/dim]")

@@ -34,6 +34,7 @@ COMMANDS: dict[str, Command] = {
     "/docker": Command("/docker", "Manage Docker containers and images", lambda args: docker.run()),
     "/cron": Command("/cron", "View and edit crontab entries", lambda args: cron.run()),
     "/config": Command("/config", "Edit the DevHub config file", lambda args: open_in_editor()),
+    "/clear": Command("/clear", "Clear the terminal", lambda args: console.clear()),
     "/quit": Command("/quit", "Exit DevHub", _quit),
 }
 

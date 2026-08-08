@@ -10,7 +10,7 @@ from prompt_toolkit import prompt as pt_prompt
 from rich.table import Table
 
 from devhub.config import load_config
-from devhub.ui import console, print_error
+from devhub.ui import console, print_error, print_module_header
 
 
 @dataclass(frozen=True)
@@ -65,6 +65,8 @@ def _run_script(path: Path) -> None:
 
 
 def run() -> None:
+    print_module_header("Scripts")
+
     cfg = load_config()
     entries = _discover_scripts(cfg.scripts.script_dirs, cfg.scripts.aliases)
 

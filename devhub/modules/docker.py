@@ -8,7 +8,7 @@ from prompt_toolkit import prompt as pt_prompt
 from rich.table import Table
 
 from devhub.config import load_config
-from devhub.ui import console, print_error
+from devhub.ui import console, print_error, print_module_header
 
 COMPOSE_FILENAMES = ("docker-compose.yml", "docker-compose.yaml", "compose.yml", "compose.yaml")
 
@@ -81,6 +81,27 @@ def _docker_stream(*args: str, timeout: float | None = 300) -> int | None:
         return None
 
     return result.returncode
+
+
+def _docker_status(message: str, *args: str, timeout: float = 300) -> bool:
+    """Run a slow, non-interactive docker command behind a spinner instead of
+    streaming its raw output, then report success/failure."""
+    with console.status(f"[cyan]{message}[/cyan]", spinner="dots"):
+        try:
+            result = subprocess.run(["docker", *args], capture_output=True, text=True, timeout=timeout)
+        except FileNotFoundError:
+            print_error("Docker is not installed or not on PATH.")
+            return False
+        except subprocess.TimeoutExpired:
+            print_error(f"docker {' '.join(args)} timed out.")
+            return False
+
+    if result.returncode != 0:
+        print_error((result.stderr or "").strip() or f"docker {' '.join(args)} failed.")
+        return False
+
+    console.print(f"[green]{message} done.[/green]")
+    return True
 
 
 def _prompt(message: str) -> str | None:
@@ -237,7 +258,8 @@ def _image_action_menu(entry: ImageEntry, default_network: str) -> None:
             if entry.tag in (None, "<none>"):
                 print_error("Cannot pull an untagged image.")
             else:
-                _docker_stream("pull", f"{entry.repository}:{entry.tag}")
+                image_ref = f"{entry.repository}:{entry.tag}"
+                _docker_status(f"Pulling {image_ref}...", "pull", image_ref)
         elif choice == "2":
             _docker_stream("rmi", entry.id)
             return
@@ -309,6 +331,32 @@ def _compose_command(project: ComposeProject, *args: str) -> None:
         print_error(f"docker compose {' '.join(args)} timed out.")
 
 
+def _compose_status(project: ComposeProject, message: str, *args: str) -> None:
+    with console.status(f"[cyan]{message}[/cyan]", spinner="dots"):
+        try:
+            result = subprocess.run(
+                ["docker", "compose", "-f", str(project.compose_file), *args],
+                cwd=project.path,
+                capture_output=True,
+                text=True,
+                timeout=300,
+            )
+        except FileNotFoundError:
+            print_error("Docker is not installed or not on PATH.")
+            return
+        except subprocess.TimeoutExpired:
+            print_error(f"docker compose {' '.join(args)} timed out.")
+            return
+
+    if result.returncode != 0:
+        print_error((result.stderr or "").strip() or f"docker compose {' '.join(args)} failed.")
+        return
+
+    console.print(f"[green]{message} done.[/green]")
+    if result.stdout.strip():
+        console.print(result.stdout.strip())
+
+
 def _compose_action_menu(project: ComposeProject) -> None:
     while True:
         console.print(f"[bold]{project.name}[/bold] [dim]({project.path})[/dim]")
@@ -317,9 +365,9 @@ def _compose_action_menu(project: ComposeProject) -> None:
         if choice is None or choice == "/back":
             return
         if choice == "1":
-            _compose_command(project, "up", "-d")
+            _compose_status(project, "Starting services...", "up", "-d")
         elif choice == "2":
-            _compose_command(project, "down")
+            _compose_status(project, "Stopping services...", "down")
         elif choice == "3":
             _compose_command(project, "logs", "--tail", "50")
         elif choice == "4":
@@ -352,13 +400,14 @@ def _compose_menu(compose_dirs: list[str]) -> None:
 
 
 def run() -> None:
+    print_module_header("Docker")
+
     if not _docker_available():
         return
 
     cfg = load_config()
 
     while True:
-        console.print("[bold]Docker[/bold]")
         console.print("[1] Running containers  [2] All containers  [3] Images  [4] Compose projects   /back")
         choice = _prompt("docker > ")
         if choice is None or choice == "/back":

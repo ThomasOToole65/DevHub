@@ -10,7 +10,7 @@ from prompt_toolkit import prompt as pt_prompt
 from rich.table import Table
 
 from devhub.config import CONFIG_DIR
-from devhub.ui import console, print_error
+from devhub.ui import console, print_error, print_module_header
 
 CRON_NICKNAMES = {"@reboot", "@yearly", "@annually", "@monthly", "@weekly", "@daily", "@midnight", "@hourly"}
 CRON_FIELD_RE = re.compile(r"^[\d*,/-]+$")
@@ -294,7 +294,8 @@ def _entry_action_menu(lines: list[CronLine], position: int) -> list[CronLine]:
     console.print(f"[bold]{entry.schedule}[/bold]  {entry.command}")
 
     while True:
-        choice = _prompt("[1] edit  [2] remove  /back > ")
+        console.print("[1] edit  [2] remove   /back")
+        choice = _prompt("action > ")
         if choice is None or choice == "/back":
             return lines
         if choice == "1":
@@ -325,6 +326,8 @@ def _render_entries(entries: list[tuple[int, CronEntry]]) -> None:
 
 
 def run() -> None:
+    print_module_header("Cron")
+
     lines, ok = _read_crontab()
     if not ok:
         return
