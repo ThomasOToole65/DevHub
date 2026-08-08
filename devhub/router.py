@@ -3,6 +3,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass
 
+from devhub.config import open_in_editor
 from devhub.modules import cron, docker, scripts
 from devhub.ui import console, print_error
 
@@ -32,6 +33,7 @@ COMMANDS: dict[str, Command] = {
     "/scripts": Command("/scripts", "Run Python scripts", lambda args: scripts.run()),
     "/docker": Command("/docker", "Manage Docker containers and images", lambda args: docker.run()),
     "/cron": Command("/cron", "View and edit crontab entries", lambda args: cron.run()),
+    "/config": Command("/config", "Edit the DevHub config file", lambda args: open_in_editor()),
     "/quit": Command("/quit", "Exit DevHub", _quit),
 }
 
