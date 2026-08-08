@@ -12,3 +12,6 @@ wheels/
 # IDE
 .idea/
 .ruff_cache/
+
+# Test artifacts
+.pytest_cache/

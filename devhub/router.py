@@ -5,6 +5,7 @@ from dataclasses import dataclass
 
 from devhub.config import open_in_editor
 from devhub.modules import cron, docker, scripts
+from devhub.shortcut import setup_shortcut
 from devhub.ui import console, print_error
 
 
@@ -35,6 +36,9 @@ COMMANDS: dict[str, Command] = {
     "/cron": Command("/cron", "View and edit crontab entries", lambda args: cron.run()),
     "/config": Command("/config", "Edit the DevHub config file", lambda args: open_in_editor()),
     "/clear": Command("/clear", "Clear the terminal", lambda args: console.clear()),
+    "/setup-shortcut": Command(
+        "/setup-shortcut", "Create a KDE launcher and Ctrl+Alt+X shortcut", lambda args: setup_shortcut()
+    ),
     "/quit": Command("/quit", "Exit DevHub", _quit),
 }
 

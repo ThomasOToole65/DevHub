@@ -56,7 +56,9 @@ def _run_script(path: Path) -> None:
         return
 
     try:
-        result = subprocess.run([sys.executable, str(path)])
+        # No timeout: the script inherits stdio and may run or wait on user input
+        # for as long as it needs to; it's not ours to kill.
+        result = subprocess.run([sys.executable, str(path)], timeout=None)
     except OSError as exc:
         print_error(f"Failed to run {path}: {exc}")
         return

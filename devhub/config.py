@@ -114,4 +114,5 @@ def open_in_editor() -> None:
     if not CONFIG_PATH.exists():
         _write_default_config()
     editor = os.environ.get("EDITOR") or shutil.which("nano") or "nano"
-    subprocess.run([editor, str(CONFIG_PATH)])
+    # No timeout: this blocks on an interactive editor session until the user quits it.
+    subprocess.run([editor, str(CONFIG_PATH)], timeout=None)
